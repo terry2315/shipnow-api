@@ -126,6 +126,37 @@ describe('Uploads API', () => {
             });
         });
 
+        it('debe responder FILE_TOO_LARGE cuando el archivo supera los 5 MB', async () => {
+            await createOrderDependencies();
+
+            const largeFile = Buffer.alloc(
+                5 * 1024 * 1024 + 1,
+                'a'
+            );
+
+            const response = await request(app)
+                .post(`/api/orders/${orderId}/proofs`)
+                .attach('proof', largeFile, {
+                    filename: 'large-proof.png',
+                    contentType: 'image/png'
+                });
+
+            expect(response.status).to.equal(413);
+
+            expect(response.body).to.deep.include({
+                status: 'error',
+                code: 'FILE_TOO_LARGE',
+                message: 'El archivo supera el tamaño máximo permitido'
+            });
+
+            expect(response.body).to.have.property('details');
+
+            expect(response.body.details).to.have.property(
+                'maxSize',
+                5242880
+            );
+        });
+
         it('debe responder DOCUMENT_TYPE_INVALID cuando el tipo de documento es inválido', async () => {
             const user = await createUser();
 
@@ -189,6 +220,33 @@ describe('Uploads API', () => {
     });
 
     describe('POST /api/orders/:oid/proofs', () => {
+
+        it('debe responder FILE_FIELD_INVALID cuando el campo del archivo es incorrecto', async () => {
+            await createOrderDependencies();
+
+            const response = await request(app)
+                .post(`/api/orders/${orderId}/proofs`)
+                .attach('file', Buffer.from('test proof content'), {
+                    filename: 'proof.jpg',
+                    contentType: 'image/jpeg'
+                });
+
+            expect(response.status).to.equal(400);
+
+            expect(response.body).to.deep.include({
+                status: 'error',
+                code: 'FILE_FIELD_INVALID',
+                message: 'El campo de archivo enviado es inválido'
+            });
+
+            expect(response.body).to.have.property('details');
+
+            expect(response.body.details).to.have.property(
+                'expectedField',
+                'proof'
+            );
+        });
+
         it('debe cargar correctamente un comprobante de pedido', async () => {
             await createOrderDependencies();
 

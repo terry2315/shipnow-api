@@ -1,67 +1,44 @@
-import swaggerJSDoc from 'swagger-jsdoc';
-import path from 'path';
+import swaggerJsdoc from 'swagger-jsdoc';
+import { env } from './env.config.js';
 
+const publicSwaggerFiles = [
+    './src/docs/components.swagger.js',
+    './src/docs/users.swagger.js',
+    './src/docs/order/orders.swagger.js',
+    './src/docs/uploads.swagger.js'
+];
 
-const swaggerDefinition = {
-    openapi: '3.0.3',
+const internalSwaggerFiles = [
+    './src/docs/mocks.swagger.js',
+    './src/docs/logger.swagger.js'
+];
 
-    info: {
-        title: 'ShipNow API',
-        version: '1.0.0',
-        description:
-            'API REST para la gestión de usuarios, tiendas, pedidos, entregas, datos mock, manejo profesional de errores y monitoreo de ShipNow.'
+const swaggerFiles = env.IS_PRODUCTION
+    ? publicSwaggerFiles
+    : [
+        ...publicSwaggerFiles,
+        ...internalSwaggerFiles
+    ];
+
+const swaggerOptions = {
+    definition: {
+        openapi: '3.0.3',
+        info: {
+            title: 'ShipNow API',
+            version: '1.0.0',
+            description:
+                'API REST para la gestión de usuarios, tiendas, pedidos, entregas, manejo profesional de errores y monitoreo de ShipNow.'
+        },
+        servers: [
+            {
+                url: 'http://localhost:8080',
+                description: 'Servidor local'
+            }
+        ]
     },
 
-    servers: [
-        {
-            url: 'http://localhost:8080',
-            description: 'Servidor local'
-        }
-    ],
-
-    tags: [
-        {
-            name: 'Users',
-            description: 'Gestión de usuarios'
-        },
-        {
-            name: 'Orders',
-            description: 'Gestión de pedidos'
-        },
-        {
-            name: 'Deliveries',
-            description:
-                'Gestión y representación de entregas'
-        },
-        {
-            name: 'Mocks',
-            description:
-                'Generación y carga de datos de prueba'
-        },
-        {
-            name: 'Logger',
-            description:
-                'Herramientas internas para validar el sistema de logging'
-        }
-    ]
+    apis: swaggerFiles
 };
 
-
-const docsPath = path
-    .resolve(
-        process.cwd(),
-        'src/docs/*.swagger.js'
-    )
-    .replace(/\\/g, '/');
-
-
-const options = {
-    definition: swaggerDefinition,
-
-    apis: [
-        docsPath
-    ]
-};
-
-
-export const swaggerSpec = swaggerJSDoc(options);
+export const swaggerSpec =
+    swaggerJsdoc(swaggerOptions);

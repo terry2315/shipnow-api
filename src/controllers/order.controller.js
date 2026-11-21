@@ -22,11 +22,14 @@ export const createOrder = async (req, res) => {
 
 export const getAllOrders = async (req, res) => {
 
-    const orders = await getAllOrdersService();
+    const { page, limit } = req.query;
+
+    const result = await getAllOrdersService({ page, limit });
 
     return res.status(200).json({
         status: 'success',
-        payload: orders
+        payload: result.orders,
+        pagination: result.pagination
     });
 };
 

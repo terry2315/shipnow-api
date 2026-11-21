@@ -11,16 +11,36 @@ export const getUserByEmailRepository = async (email) => {
         .lean();
 }
 
-export const getAllUsersRepository = async (page = 1, limit = 10) => {
+export const getAllUsersRepository = async ({
+    page = 1,
+    limit = 10
+}) => {
 
     const skip = (page - 1) * limit;
 
-    return UserModel
-        .find()
-        .select('-password')
-        .lean()
-        .skip(skip)
-        .limit(limit);
+    const [users, total] = await Promise.all([
+        UserModel
+            .find()
+            .select('-password')
+            .sort({
+                createdAt: -1
+            })
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+
+        UserModel.countDocuments()
+    ]);
+
+    return {
+        users,
+        pagination: {
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit)
+        }
+    };
 };
 
 export const getUserByIdRepository = async (id) => {

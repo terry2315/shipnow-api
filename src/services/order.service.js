@@ -104,8 +104,43 @@ export const createOrderService = async (data) => {
     return createdOrder;
 };
 
-export const getAllOrdersService = async () => {
-    return getAllOrdersRepository();
+export const getAllOrdersService = async ({
+    page = 1,
+    limit = 10
+}) => {
+
+    const parsedPage = Number(page);
+    const parsedLimit = Number(limit);
+
+    if (
+        !Number.isInteger(parsedPage) ||
+        parsedPage < 1
+    ) {
+        throw createError({
+            ...ERROR_DICTIONARY.INVALID_DATA,
+            details: {
+                page: 'La página debe ser un número entero mayor o igual a 1'
+            }
+        });
+    }
+
+    if (
+        !Number.isInteger(parsedLimit) ||
+        parsedLimit < 1 ||
+        parsedLimit > 100
+    ) {
+        throw createError({
+            ...ERROR_DICTIONARY.INVALID_DATA,
+            details: {
+                limit: 'El límite debe ser un número entero entre 1 y 100'
+            }
+        });
+    }
+
+    return await getAllOrdersRepository({
+        page: parsedPage,
+        limit: parsedLimit
+    });
 };
 
 export const getOrderByIdService = async (id) => {

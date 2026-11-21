@@ -58,8 +58,43 @@ export const createUserService = async (data) => {
 
 };
 
-export const getAllUsersServices = async () => {
-    return await getAllUsersRepository();
+export const getAllUsersService = async ({
+    page = 1,
+    limit = 10
+}) => {
+
+    const parsedPage = Number(page);
+    const parsedLimit = Number(limit);
+
+    if (
+        !Number.isInteger(parsedPage) ||
+        parsedPage < 1
+    ) {
+        throw createError({
+            ...ERROR_DICTIONARY.INVALID_DATA,
+            details: {
+                page: 'La página debe ser un número entero mayor o igual a 1'
+            }
+        });
+    }
+
+    if (
+        !Number.isInteger(parsedLimit) ||
+        parsedLimit < 1 ||
+        parsedLimit > 100
+    ) {
+        throw createError({
+            ...ERROR_DICTIONARY.INVALID_DATA,
+            details: {
+                limit: 'El límite debe ser un número entero entre 1 y 100'
+            }
+        });
+    }
+
+    return await getAllUsersRepository({
+        page: parsedPage,
+        limit: parsedLimit
+    });
 };
 
 export const getUserByIdService = async (id) => {

@@ -1,6 +1,6 @@
 import {
     createUserService,
-    getAllUsersServices,
+    getAllUsersService,
     getUserByIdService,
     updateUserService,
     deleteUserService,
@@ -22,19 +22,14 @@ export const createUser = async (req, res) => {
 
 export const getAllUsers = async (req, res) => {
 
-    const {
-        page = 1,
-        limit = 10
-    } = req.query;
+    const { page, limit } = req.query;
 
-    const users = await getAllUsersServices(
-        Number(page),
-        Number(limit)
-    );
+    const result = await getAllUsersService({ page, limit });
 
     return res.status(200).json({
         status: 'success',
-        payload: users
+        payload: result.users,
+        pagination: result.pagination
     });
 
 };

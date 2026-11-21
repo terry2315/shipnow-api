@@ -4,22 +4,32 @@ export const createOrderRepository = async (data) => {
     return OrderModel.create(data);
 };
 
-export const getAllOrdersRepository = async () => {
+export const getAllOrdersRepository = async ({ page = 1, limit = 10 }) => {
 
-    return OrderModel
-        .find()
-        .populate(
-            'customer',
-            'firstName lastName email role'
-        )
-        .populate(
-            'store',
-            'name address isActive'
-        )
-        .sort({
-            createdAt: -1
-        })
-        .lean();
+    const skip = (page - 1) * limit;
+
+    const [orders, total] = await Promise.all([
+        OrderModel
+            .find()
+            .populate('customer', 'firstName lastName email role')
+            .populate('store', 'name address isActive')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+
+        OrderModel.countDocuments()
+    ]);
+
+    return {
+        orders,
+        pagination: {
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit)
+        }
+    };
 };
 
 export const getOrderByIdRepository = async (id) => {
