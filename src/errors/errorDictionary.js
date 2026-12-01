@@ -114,4 +114,28 @@ export const ERROR_DICTIONARY = Object.freeze({
         message: 'No fue posible guardar el archivo'
     },
 
+    DELIVERY_NOT_FOUND: {
+        code: 'DELIVERY_NOT_FOUND',
+        message: 'Entrega no encontrada',
+        statusCode: 404
+    },
+
+    DELIVERY_ALREADY_EXISTS: {
+        code: 'DELIVERY_ALREADY_EXISTS',
+        message: 'El pedido ya tiene una entrega asociada',
+        statusCode: 409
+    },
+
+    INVALID_DELIVERY_STATUS: {
+        code: 'INVALID_DELIVERY_STATUS',
+        message: 'El estado de la entrega no es válido',
+        statusCode: 400
+    },
+
+    INVALID_DELIVERY_STATUS_TRANSITION: {
+        code: 'INVALID_DELIVERY_STATUS_TRANSITION',
+        message: 'La transición de estado de la entrega no está permitida',
+        statusCode: 400
+    }
+
 });

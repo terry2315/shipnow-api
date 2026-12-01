@@ -1,23 +1,29 @@
 # ShipNow API
 
-API REST desarrollada con **Node.js**, **Express**, **MongoDB** y **Mongoose**, organizada mediante una arquitectura profesional por capas.
+API REST desarrollada con **Node.js, Express, MongoDB y Mongoose**, organizada mediante una arquitectura profesional por capas y preparada para ejecución local, testing y despliegue mediante Docker.
 
-Este README consolida:
+El proyecto integra:
 
-- **Módulo 1 — Estructura profesional**
-- **Módulo 2 — Mocking y seed**
-- **Módulo 3 — Manejo profesional de errores**
-- **Módulo 4 — Logging y monitoreo**
-- **Módulo 5 — Swagger / OpenAPI**
-- **Módulo 6 — Testing funcional**
-- **Módulo 7 — Uploads con Multer**
-- **Módulo 8 — Performance, producción y Docker**
+- arquitectura por capas;
+- CRUD de entidades principales;
+- deliveries y tracking;
+- manejo centralizado de errores;
+- mocking y seed;
+- logging con Winston;
+- documentación Swagger / OpenAPI;
+- uploads con Multer;
+- paginación;
+- testing funcional;
+- configuración por entornos;
+- health checks;
+- Docker multi-stage;
+- Docker Compose con MongoDB.
 
 ---
 
-## Objetivo general
+# Arquitectura
 
-ShipNow implementa el flujo:
+ShipNow utiliza el flujo:
 
 ```text
 Router
@@ -28,22 +34,39 @@ Service
   ↓
 Repository
   ↓
-Model / MongoDB
+Model
+  ↓
+MongoDB
 ```
 
-Capas y responsabilidades transversales:
+Responsabilidades principales:
 
 ```text
-Environment Config
-Error Handler
-Request Logger
-Winston Logger
-Swagger / OpenAPI
-Upload Middleware
-Health Check
+Router
+└── define endpoints y middlewares
+
+Controller
+└── recibe request y genera response HTTP
+
+Service
+├── validaciones
+├── reglas de negocio
+├── estados
+├── relaciones
+└── errores del dominio
+
+Repository
+├── consultas
+├── persistencia
+├── populate
+├── paginación
+└── acceso exclusivo a Mongoose
+
+Model
+└── definición de schemas MongoDB
 ```
 
-La API incorpora configuración por entorno, validación de variables críticas, logging, documentación, testing, carga controlada de archivos, paginación y ejecución mediante Docker.
+Los Controllers no acceden directamente a Mongoose ni a Models.
 
 ---
 
@@ -53,13 +76,13 @@ La API incorpora configuración por entorno, validación de variables críticas,
 - Express
 - MongoDB
 - Mongoose
+- JavaScript ES Modules
 - dotenv
 - bcrypt
 - `@faker-js/faker`
 - Winston
-- `winston-daily-rotate-file`
 - Multer
-- Swagger / OpenAPI
+- Swagger / OpenAPI 3.0.3
 - `swagger-jsdoc`
 - `swagger-ui-express`
 - Mocha
@@ -68,11 +91,11 @@ La API incorpora configuración por entorno, validación de variables críticas,
 - Cross-env
 - Nodemon
 - Docker
-- JavaScript ES Modules
+- Docker Compose
 
 ---
 
-# Arquitectura
+# Estructura principal
 
 ```text
 shipnow-api-95295/
@@ -89,16 +112,25 @@ shipnow-api-95295/
 │   │   ├── swagger.config.js
 │   │   └── upload.config.js
 │   ├── constants/
+│   │   ├── delivery.constants.js
+│   │   ├── order.constants.js
+│   │   ├── product.constants.js
+│   │   ├── roles.constants.js
+│   │   └── uploads.constants.js
 │   ├── controllers/
-│   │   └── health.controller.js
+│   │   ├── delivery.controller.js
+│   │   └── ...
 │   ├── docs/
 │   │   ├── components.swagger.js
-│   │   ├── users.swagger.js
-│   │   ├── order/orders.swagger.js
-│   │   ├── mocks.swagger.js
+│   │   ├── deliveries.swagger.js
+│   │   ├── health.swagger.js
 │   │   ├── logger.swagger.js
-│   │   └── uploads.swagger.js
+│   │   ├── mocks.swagger.js
+│   │   ├── uploads.swagger.js
+│   │   ├── users.swagger.js
+│   │   └── order/orders.swagger.js
 │   ├── errors/
+│   │   └── errorDictionary.js
 │   ├── middlewares/
 │   │   ├── errorHandler.middleware.js
 │   │   ├── notFound.middleware.js
@@ -106,16 +138,29 @@ shipnow-api-95295/
 │   │   └── uploads.middleware.js
 │   ├── mocks/
 │   ├── models/
-│   │   └── fileMetadata.schema.js
+│   │   ├── delivery.model.js
+│   │   ├── fileMetadata.schema.js
+│   │   └── ...
 │   ├── repositories/
+│   │   ├── delivery.repository.js
+│   │   └── ...
 │   ├── routes/
-│   │   └── health.router.js
+│   │   ├── delivery.router.js
+│   │   ├── health.router.js
+│   │   └── ...
 │   ├── services/
+│   │   ├── delivery.service.js
+│   │   └── ...
 │   ├── utils/
+│   │   ├── createError.js
+│   │   ├── delivery.utils.js
+│   │   ├── validateId.js
+│   │   └── ...
 │   ├── app.js
 │   └── server.js
 ├── tests/
 │   ├── setup/test.setup.js
+│   ├── delivery.test.js
 │   ├── health.test.js
 │   ├── logger.test.js
 │   ├── mocks.test.js
@@ -125,32 +170,37 @@ shipnow-api-95295/
 │   ├── uploads.test.js
 │   └── user.test.js
 ├── .dockerignore
-├── .env
 ├── .env.example
-├── .env.production
 ├── .env.production.example
-├── .env.test
 ├── .env.test.example
 ├── .gitignore
 ├── Dockerfile
+├── docker-compose.yml
 ├── package.json
 ├── package-lock.json
 └── README.md
 ```
 
-> `.env`, `.env.test` y `.env.production` contienen valores reales y no deben subirse al repositorio.
+Los archivos `.env`, `.env.test` y `.env.production` contienen valores locales y no deben versionarse.
 
 ---
 
 # Instalación local
 
+Clonar el proyecto:
+
 ```bash
 git clone https://github.com/terry2315/shipnow-api.git
 cd shipnow-api
+```
+
+Instalar dependencias:
+
+```bash
 npm install
 ```
 
-Crear `.env` desde `.env.example`:
+Crear `.env` tomando como referencia `.env.example`:
 
 ```env
 NODE_ENV=development
@@ -165,11 +215,17 @@ Ejecutar:
 npm run dev
 ```
 
+API:
+
+```text
+http://localhost:8080
+```
+
 ---
 
 # Variables de entorno
 
-ShipNow diferencia:
+ShipNow soporta tres entornos:
 
 ```text
 development
@@ -177,7 +233,7 @@ test
 production
 ```
 
-Variables:
+Variables utilizadas:
 
 ```text
 NODE_ENV
@@ -188,105 +244,38 @@ LOG_LEVEL
 
 ## Development
 
-Archivo real:
-
-```text
-.env
-```
-
-Ejemplo versionable:
-
-```text
-.env.example
+```env
+NODE_ENV=development
+PORT=8080
+MONGODB_URI=your_development_database
+LOG_LEVEL=debug
 ```
 
 ## Test
 
-Archivo real:
-
-```text
-.env.test
-```
-
-Ejemplo versionable:
-
-```text
-.env.test.example
-```
-
-Ejemplo:
-
 ```env
 NODE_ENV=test
 PORT=8081
-MONGODB_URI=your_testing_mongodb_connection_string
+MONGODB_URI=your_test_database
 LOG_LEVEL=debug
 ```
 
+La base de datos utilizada por testing debe ser independiente.
+
 ## Production
-
-Las variables se reciben externamente.
-
-Archivo utilizado localmente para Docker:
-
-```text
-.env.production
-```
-
-Ejemplo versionable:
-
-```text
-.env.production.example
-```
-
-Ejemplo:
 
 ```env
 NODE_ENV=production
 PORT=8080
-MONGODB_URI=your_production_mongodb_connection_string
+MONGODB_URI=your_production_database
 LOG_LEVEL=info
 ```
 
-`.env.production` no se copia dentro de la imagen Docker.
+En producción las variables se suministran externamente.
 
-## Validación temprana
+`src/config/env.config.js` realiza validación temprana. Si falta una variable crítica, la aplicación no inicia.
 
-`src/config/env.config.js` valida la configuración al arrancar.
-
-Se comprueba:
-
-```text
-NODE_ENV
-PORT
-MONGODB_URI
-LOG_LEVEL
-```
-
-`PORT` debe ser un entero entre `1` y `65535`.
-
-Entornos permitidos:
-
-```text
-development
-test
-production
-```
-
-Niveles permitidos:
-
-```text
-fatal
-error
-warning
-info
-http
-debug
-```
-
-Si falta una variable crítica la aplicación no inicia.
-
-Ejemplo verificado:
+Ejemplo:
 
 ```text
 Error: [ENV] MONGODB_URI es una variable obligatoria
@@ -294,47 +283,7 @@ Error: [ENV] MONGODB_URI es una variable obligatoria
 
 ---
 
-# Módulo 1 — Arquitectura profesional
-
-Arquitectura:
-
-```text
-Controller → Service → Repository
-```
-
-## Controller
-
-- recibe la request;
-- extrae params, query y body;
-- invoca Services;
-- devuelve la respuesta HTTP;
-- no accede directamente a Mongoose.
-
-## Service
-
-- validaciones;
-- reglas de negocio;
-- comprobación de entidades;
-- relaciones;
-- estados;
-- prioridades;
-- errores del dominio.
-
-## Repository
-
-- acceso a MongoDB/Mongoose;
-- `find`;
-- `findById`;
-- `findByIdAndUpdate`;
-- `findByIdAndDelete`;
-- `countDocuments`;
-- `populate`;
-- `sort`;
-- `skip`;
-- `limit`;
-- `lean`.
-
-## Roles
+# Roles
 
 ```javascript
 export const ROLES = Object.freeze({
@@ -344,31 +293,75 @@ export const ROLES = Object.freeze({
 });
 ```
 
-## Endpoints principales
+Los valores de dominio se centralizan mediante constantes.
+
+También se utilizan:
 
 ```text
-Users
+ORDER_STATUS
+ORDER_PRIORITY
+DELIVERY_STATUS
+PRODUCT_STATUS
+```
+
+---
+
+# Endpoints principales
+
+## Users
+
+```http
 POST    /api/users
 GET     /api/users
 GET     /api/users/:uid
 PATCH   /api/users/:uid
 DELETE  /api/users/:uid
+```
 
-Products
+Listado paginado:
+
+```http
+GET /api/users?page=1&limit=10
+```
+
+Reglas:
+
+```text
+page >= 1
+1 <= limit <= 100
+page default = 1
+limit default = 10
+```
+
+---
+
+## Products
+
+```http
 POST    /api/products
 GET     /api/products
 GET     /api/products/:pid
 PATCH   /api/products/:pid
 DELETE  /api/products/:pid
+```
 
-Stores
+---
+
+## Stores
+
+```http
 POST    /api/stores
 GET     /api/stores
 GET     /api/stores/:sid
 PATCH   /api/stores/:sid
 DELETE  /api/stores/:sid
+```
 
-Orders
+---
+
+# Orders
+
+```http
 POST    /api/orders
 GET     /api/orders
 GET     /api/orders/:oid
@@ -376,34 +369,171 @@ PATCH   /api/orders/:oid
 DELETE  /api/orders/:oid
 ```
 
----
-
-# Módulo 2 — Mocking y seed
-
-Mocks:
-
-```text
-GET /api/mocks/users?qty=3
-GET /api/mocks/couriers?qty=3
-GET /api/mocks/orders?qty=3
-GET /api/mocks/deliveries?qty=3
-```
-
-Seed:
+Listado paginado:
 
 ```http
-POST /api/mocks/seed?qty=3
+GET /api/orders?page=1&limit=10
 ```
 
-`qty`:
+Estados:
 
 ```text
-mínimo: 1
-máximo: 100
-default: 10
+created
+assigned
+picked_up
+in_transit
+delivered
+cancelled
 ```
 
-Relaciones:
+Prioridades:
+
+```text
+normal
+high
+```
+
+El Repository utiliza consultas controladas con:
+
+```text
+sort
+skip
+limit
+lean
+countDocuments
+populate
+```
+
+---
+
+# Deliveries
+
+ShipNow posee un CRUD real de entregas independiente de los mocks.
+
+Endpoints:
+
+```http
+POST    /api/deliveries
+GET     /api/deliveries
+GET     /api/deliveries/:did
+PATCH   /api/deliveries/:did
+DELETE  /api/deliveries/:did
+```
+
+Listado paginado:
+
+```http
+GET /api/deliveries?page=1&limit=10
+```
+
+Cada Order puede tener una única Delivery.
+
+Crear:
+
+```json
+{
+  "order": "ORDER_ID"
+}
+```
+
+Resultado inicial:
+
+```text
+status = pending
+```
+
+También puede asignarse un courier.
+
+---
+
+# Delivery Tracking
+
+Endpoint:
+
+```http
+GET /api/deliveries/:did/tracking
+```
+
+Flujo permitido:
+
+```text
+pending
+  ↓
+assigned
+  ↓
+picked_up
+  ↓
+in_transit
+  ↓
+delivered
+```
+
+También puede terminar en:
+
+```text
+cancelled
+```
+
+El historial conserva cada transición:
+
+```text
+trackingHistory
+├── status
+├── timestamp
+└── note
+```
+
+Fechas importantes:
+
+```text
+assignedAt
+pickedUpAt
+deliveredAt
+```
+
+Ejemplo conceptual:
+
+```json
+{
+  "status": "success",
+  "payload": {
+    "status": "delivered",
+    "trackingHistory": [
+      { "status": "pending" },
+      { "status": "assigned" },
+      { "status": "picked_up" },
+      { "status": "in_transit" },
+      { "status": "delivered" }
+    ]
+  }
+}
+```
+
+Las transiciones inválidas producen errores controlados.
+
+---
+
+# Mocking y seed
+
+Endpoints disponibles en `development` y `test`:
+
+```http
+GET  /api/mocks/users?qty=10
+GET  /api/mocks/couriers?qty=10
+GET  /api/mocks/orders?qty=10
+GET  /api/mocks/deliveries?qty=10
+POST /api/mocks/seed?qty=10
+```
+
+Reglas:
+
+```text
+qty mínimo = 1
+qty máximo = 100
+qty default = 10
+```
+
+Relaciones generadas:
 
 ```text
 Store.owner      → User
@@ -413,18 +543,20 @@ Delivery.order   → Order
 Delivery.courier → User con role courier
 ```
 
-Los passwords mock persistidos se hashean con bcrypt.
+Los passwords persistidos mediante mocks son hasheados con bcrypt.
+
+En `production`, los endpoints de mocks están deshabilitados.
 
 ---
 
-# Módulo 3 — Errores centralizados
+# Manejo centralizado de errores
 
 Flujo:
 
 ```text
 Service
   ↓
-createError(...)
+createError()
   ↓
 asyncHandler
   ↓
@@ -433,31 +565,7 @@ errorHandler
 HTTP Response
 ```
 
-Errores principales:
-
-```text
-INVALID_DATA
-INVALID_ID
-USER_NOT_FOUND
-USER_ALREADY_EXISTS
-PRODUCT_NOT_FOUND
-STORE_NOT_FOUND
-ORDER_NOT_FOUND
-INVALID_ORDER_STATUS
-INVALID_ORDER_PRIORITY
-INVALID_MOCK_QUANTITY
-MOCK_SEED_FAILED
-ROUTE_NOT_FOUND
-INTERNAL_SERVER_ERROR
-FILE_REQUIRED
-FILE_TYPE_INVALID
-FILE_TOO_LARGE
-FILE_FIELD_INVALID
-DOCUMENT_TYPE_INVALID
-FILE_SAVE_FAILED
-```
-
-Formato:
+Formato estándar:
 
 ```json
 {
@@ -468,11 +576,46 @@ Formato:
 }
 ```
 
+Errores principales:
+
+```text
+INVALID_DATA
+INVALID_ID
+
+USER_NOT_FOUND
+USER_ALREADY_EXISTS
+
+PRODUCT_NOT_FOUND
+STORE_NOT_FOUND
+
+ORDER_NOT_FOUND
+INVALID_ORDER_STATUS
+INVALID_ORDER_PRIORITY
+
+DELIVERY_NOT_FOUND
+DELIVERY_ALREADY_EXISTS
+INVALID_DELIVERY_STATUS
+INVALID_DELIVERY_STATUS_TRANSITION
+
+INVALID_MOCK_QUANTITY
+MOCK_SEED_FAILED
+
+FILE_REQUIRED
+FILE_TYPE_INVALID
+FILE_TOO_LARGE
+FILE_FIELD_INVALID
+DOCUMENT_TYPE_INVALID
+FILE_SAVE_FAILED
+
+ROUTE_NOT_FOUND
+INTERNAL_SERVER_ERROR
+```
+
 ---
 
-# Módulo 4 — Logging
+# Logging con Winston
 
-Niveles Winston:
+Niveles:
 
 ```javascript
 const levels = {
@@ -487,26 +630,31 @@ const levels = {
 
 El nivel se controla mediante:
 
-```javascript
-env.LOG_LEVEL
-```
-
-Development:
-
 ```env
 LOG_LEVEL=debug
 ```
 
-Production:
+En producción:
 
 ```env
 LOG_LEVEL=info
 ```
 
-`winston-daily-rotate-file` persiste errores en:
+Winston escribe:
 
 ```text
-logs/error-YYYY-MM-DD.log
+logs/error.log
+logs/combined.log
+```
+
+`error.log` almacena errores.
+
+`combined.log` almacena los eventos según el `LOG_LEVEL` configurado.
+
+La salida por consola de Winston está habilitada únicamente en:
+
+```text
+development
 ```
 
 El request logger registra:
@@ -518,167 +666,102 @@ status
 duración
 ```
 
-`GET /api/logger-test` existe en development/test y está deshabilitado en production.
+Endpoint interno:
+
+```http
+GET /api/logger-test
+```
+
+Está disponible en `development/test` y deshabilitado en `production`.
 
 ---
 
-# Módulo 5 — Swagger / OpenAPI
+# Swagger / OpenAPI
 
-Swagger:
+Documentación:
 
 ```text
 http://localhost:8080/api/docs/
 ```
 
-OpenAPI:
+Versión:
 
 ```text
-3.0.3
+OpenAPI 3.0.3
 ```
 
-Configuración:
-
-```text
-src/config/swagger.config.js
-```
-
-Schemas reutilizables:
-
-```text
-User
-Store
-OrderItem
-Order
-Delivery
-FileMetadata
-ErrorResponse
-SuccessResponse
-MockSeedResult
-```
-
-## Swagger por entorno
-
-Development/Test:
+Documentación pública:
 
 ```text
 Users
 Orders
+Deliveries
+Tracking
 Uploads
+Health
+```
+
+Documentación interna disponible únicamente fuera de producción:
+
+```text
 Mocks
 Logger
 ```
 
-Production:
+Schemas reutilizables principales:
 
 ```text
-Users
-Orders
-Uploads
+FileMetadata
+User
+Store
+OrderItem
+Order
+TrackingHistory
+Delivery
+DeliveryTracking
+Pagination
+ErrorResponse
+SuccessResponse
+DeliverySuccessResponse
+MockSeedResult
 ```
 
-En production no se incluyen:
-
-```text
-mocks.swagger.js
-logger.swagger.js
-```
-
-Swagger permanece disponible para probar la API desplegada.
+Swagger permanece disponible en producción.
 
 ---
 
-# Módulo 6 — Testing funcional
+# Uploads con Multer
 
-Stack:
-
-```text
-Mocha
-Chai
-Supertest
-Cross-env
-Mongoose
-```
-
-Script:
-
-```json
-"test": "cross-env NODE_ENV=test mocha --file tests/setup/test.setup.js "tests/**/*.test.js" --timeout 10000"
-```
-
-Ejecutar:
-
-```bash
-npm test
-```
-
-La base de pruebas es independiente y debe contener `test` en su nombre.
-
-El setup:
+ShipNow permite almacenar:
 
 ```text
-NODE_ENV=test
-      ↓
-MongoDB de testing
-      ↓
-validación del nombre de DB
-      ↓
-limpieza
-      ↓
-tests
-      ↓
-limpieza
-      ↓
-disconnect
+User  → Documents
+Order → Proofs
 ```
 
-Resultado histórico al cerrar el Módulo 6:
-
-```text
-20 passing
-0 failing
-```
-
----
-
-# Módulo 7 — Uploads con Multer
-
-Objetivo:
-
-```text
-User  → Document
-Order → Proof
-```
-
-Los archivos binarios se guardan fuera de MongoDB. MongoDB conserva metadatos.
+Los archivos binarios se guardan en filesystem y MongoDB conserva únicamente metadata.
 
 ## Límites
 
 ```text
 Máximo: 5 MB
-MIME:
-- application/pdf
-- image/jpeg
-- image/png
 ```
 
-## Organización
+MIME permitidos:
 
 ```text
-uploads/
-├── users/documents/
-├── orders/proofs/
-└── test/
+application/pdf
+image/jpeg
+image/png
 ```
 
-## Endpoints
-
-Documento:
+## Documentos de usuario
 
 ```http
 POST /api/users/:uid/documents
 ```
 
-Campos:
+Campos multipart:
 
 ```text
 document
@@ -693,7 +776,7 @@ passport
 driver_license
 ```
 
-Proof:
+## Comprobantes de pedidos
 
 ```http
 POST /api/orders/:oid/proofs
@@ -705,7 +788,7 @@ Campo:
 proof
 ```
 
-## Metadata
+Metadata:
 
 ```text
 originalName
@@ -717,9 +800,7 @@ documentType
 uploadedAt
 ```
 
-## Cleanup
-
-Si falla una validación posterior a Multer:
+Si una validación falla después de que Multer escribió el archivo:
 
 ```text
 archivo creado
@@ -731,170 +812,21 @@ removeUploadedFile()
 archivo eliminado
 ```
 
-## Errores de Multer
+Errores Multer:
 
 ```text
-LIMIT_FILE_SIZE       → FILE_TOO_LARGE
-LIMIT_UNEXPECTED_FILE → FILE_FIELD_INVALID
-MISSING_FIELD_NAME    → FILE_FIELD_INVALID
-```
+LIMIT_FILE_SIZE
+→ FILE_TOO_LARGE
 
-## Correcciones finales del Módulo 7
-
-Se incorporaron tests automáticos para:
-
-```text
-archivo superior a 5 MB → 413 FILE_TOO_LARGE
-campo multipart erróneo → 400 FILE_FIELD_INVALID
-```
-
-Resultado al cerrar el Módulo 7:
-
-```text
-31 passing
-0 failing
+LIMIT_UNEXPECTED_FILE
+→ FILE_FIELD_INVALID
 ```
 
 ---
 
-# Módulo 8 — Performance, escalabilidad y Docker
+# Health Check
 
-## Objetivo
-
-Preparar ShipNow para producción mediante:
-
-- consultas controladas;
-- paginación;
-- límites estrictos;
-- configuración por entorno;
-- validación temprana;
-- health check;
-- criterio de endpoints internos;
-- Docker;
-- documentación de persistencia y archivos sensibles.
-
----
-
-## Performance — Users
-
-```http
-GET /api/users?page=1&limit=10
-```
-
-Reglas:
-
-```text
-page >= 1
-limit >= 1
-limit <= 100
-page default = 1
-limit default = 10
-```
-
-Respuesta:
-
-```json
-{
-  "status": "success",
-  "payload": [],
-  "pagination": {
-    "total": 0,
-    "page": 1,
-    "limit": 10,
-    "totalPages": 0
-  }
-}
-```
-
-El Repository utiliza:
-
-```text
-sort
-skip
-limit
-lean
-countDocuments
-```
-
-y excluye password.
-
-Ejemplos inválidos:
-
-```text
-page=0
-limit=101
-```
-
-Resultado:
-
-```text
-400 INVALID_DATA
-```
-
----
-
-## Performance — Orders
-
-```http
-GET /api/orders?page=1&limit=10
-```
-
-Usa las mismas reglas de `page` y `limit`.
-
-El Repository aplica:
-
-```text
-sort
-skip
-limit
-lean
-countDocuments
-```
-
-Los `populate` limitan los campos:
-
-```text
-customer → firstName lastName email role
-store    → name address isActive
-```
-
----
-
-## Deliveries
-
-No existe actualmente un listado CRUD real independiente de Deliveries.
-
-El endpoint existente es:
-
-```http
-GET /api/mocks/deliveries?qty=10
-```
-
-y `qty` está limitado a `1–100`.
-
-No se creó un CRUD ficticio para cumplir la consigna.
-
----
-
-## Uploads y performance
-
-Se conserva:
-
-```text
-5 MB máximo
-PDF / JPEG / PNG
-errores centralizados
-metadata en MongoDB
-binarios fuera de MongoDB
-```
-
-`uploads/` está excluido de Git y Docker.
-
-El filesystem del contenedor no se considera almacenamiento permanente.
-
----
-
-## Health check
+Endpoint:
 
 ```http
 GET /api/health
@@ -906,8 +838,8 @@ Ejemplo:
 {
   "status": "success",
   "environment": "production",
-  "uptime": 36.3,
-  "timestamp": "2026-11-21T16:34:51.661Z"
+  "uptime": 1089.27,
+  "timestamp": "2026-12-01T23:17:17.604Z"
 }
 ```
 
@@ -916,19 +848,14 @@ No expone:
 ```text
 MONGODB_URI
 passwords
+tokens
 secrets
 credenciales
 ```
 
-Test:
-
-```text
-tests/health.test.js
-```
-
 ---
 
-## Endpoints por entorno
+# Comportamiento por entorno
 
 | Endpoint | Development | Test | Production |
 |---|---:|---:|---:|
@@ -938,21 +865,161 @@ tests/health.test.js
 | `/api/logger-test` | ✅ | ✅ | ❌ |
 | Endpoints de negocio | ✅ | ✅ | ✅ |
 
-En production:
+Validado en producción:
 
 ```text
-GET /api/mocks/users → 404 ROUTE_NOT_FOUND
-GET /api/logger-test → 404 ROUTE_NOT_FOUND
+GET /api/mocks/users
+→ 404 ROUTE_NOT_FOUND
+
+GET /api/logger-test
+→ 404 ROUTE_NOT_FOUND
+```
+
+---
+
+# Testing funcional
+
+Stack:
+
+```text
+Mocha
+Chai
+Supertest
+Cross-env
+Mongoose
+```
+
+Script:
+
+```json
+"test": "cross-env NODE_ENV=test mocha --file tests/setup/test.setup.js \"tests/**/*.test.js\" --timeout 10000"
+```
+
+Ejecutar:
+
+```bash
+npm test
+```
+
+La base de datos de testing es independiente.
+
+Flujo:
+
+```text
+NODE_ENV=test
+  ↓
+MongoDB de testing
+  ↓
+limpieza inicial
+  ↓
+tests
+  ↓
+limpieza final
+  ↓
+disconnect
+```
+
+## Resultado final verificado
+
+```text
+44 passing
+0 failing
+```
+
+Suites:
+
+```text
+Deliveries API
+Health API
+Logger API
+Mocks API
+Orders API
+Global Routes
+Swagger Documentation
+Uploads API
+Users API
+```
+
+Total:
+
+```text
+9 suites funcionales
+44 tests passing
+```
+
+La suite de Deliveries valida:
+
+```text
+creación
+duplicados
+paginación
+get por ID
+courier
+pending → assigned
+assigned → picked_up
+picked_up → in_transit
+in_transit → delivered
+estado inválido
+transición inválida
+tracking completo
+delete
+DELIVERY_NOT_FOUND
+```
+
+---
+
+# Reproducibilidad de testing
+
+Las dependencias de testing están declaradas en `devDependencies`:
+
+```text
+cross-env
+mocha
+chai
+supertest
+```
+
+Validación desde instalación limpia:
+
+```bash
+rm -rf node_modules
+npm ci --include=dev
+npm test
+```
+
+Resultado esperado actualmente:
+
+```text
+44 passing
+0 failing
 ```
 
 ---
 
 # Docker
 
-## Dockerfile
+ShipNow utiliza un Dockerfile multi-stage.
+
+Arquitectura conceptual:
+
+```text
+Stage 1 — dependencies
+├── package.json
+├── package-lock.json
+└── npm ci --omit=dev
+
+Stage 2 — runner
+├── node_modules producción
+├── src/
+├── logs/
+├── uploads/
+└── USER node
+```
+
+Dockerfile:
 
 ```dockerfile
-FROM node:26-bookworm-slim
+FROM node:26-bookworm-slim AS dependencies
 
 WORKDIR /app
 
@@ -960,6 +1027,13 @@ COPY package*.json ./
 
 RUN npm ci --omit=dev
 
+
+FROM node:26-bookworm-slim AS runner
+
+WORKDIR /app
+
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY package*.json ./
 COPY --chown=node:node src ./src
 
 RUN mkdir -p logs uploads && chown -R node:node logs uploads
@@ -968,16 +1042,23 @@ USER node
 
 EXPOSE 8080
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD node -e "const port=process.env.PORT||8080; fetch('http://127.0.0.1:'+port+'/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+
 CMD ["npm", "start"]
 ```
 
-Script:
+La imagen:
 
-```json
-"start": "node src/server.js"
-```
+- instala únicamente dependencias de producción;
+- no contiene `.env`;
+- no contiene tests;
+- utiliza un usuario no-root;
+- incorpora un healthcheck real contra `/api/health`.
 
-## `.dockerignore`
+---
+
+# `.dockerignore`
 
 ```dockerignore
 node_modules
@@ -1004,72 +1085,221 @@ npm-debug.log
 
 ---
 
-## Build
+# Docker Compose
+
+El proyecto puede levantarse completamente con API + MongoDB:
 
 ```bash
-docker build -t shipnow-api .
+docker compose up --build
 ```
 
-Imagen:
+Arquitectura:
 
 ```text
-shipnow-api:latest
+Docker Compose
+│
+├── shipnow-mongo
+│   ├── MongoDB
+│   ├── healthcheck
+│   └── volumen persistente
+│
+└── shipnow-api
+    ├── Node.js
+    ├── NODE_ENV=production
+    ├── depende de Mongo healthy
+    ├── healthcheck
+    ├── logs persistentes
+    └── uploads persistentes
 ```
 
-## Run
-
-```bash
-docker run --rm --name shipnow-api -p 8080:8080 --env-file .env.production shipnow-api
-```
-
-Validaciones realizadas dentro del contenedor:
+MongoDB dentro de la red Docker se accede mediante:
 
 ```text
-GET /api/health                    → 200
-GET /api/users?page=1&limit=10     → 200
-GET /api/docs/                     → Swagger disponible
-GET /api/mocks/users               → 404 ROUTE_NOT_FOUND
-GET /api/logger-test               → 404 ROUTE_NOT_FOUND
+mongodb://mongo:27017/shipnow
 ```
 
-MongoDB conectó correctamente desde el contenedor.
+No mediante `localhost`.
 
 ---
 
-## Persistencia de logs y uploads
+# Docker Compose — Servicios
 
-Con `--rm`, el filesystem del contenedor desaparece al eliminar el contenedor.
+Configuración principal:
 
-Para persistencia local con Docker pueden usarse volúmenes:
+```yaml
+services:
+  mongo:
+    image: mongo:8
+    container_name: shipnow-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - shipnow_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
-```bash
-docker run --rm   --name shipnow-api   -p 8080:8080   --env-file .env.production   -v shipnow_logs:/app/logs   -v shipnow_uploads:/app/uploads   shipnow-api
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shipnow-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      MONGODB_URI: mongodb://mongo:27017/shipnow
+      LOG_LEVEL: info
+    depends_on:
+      mongo:
+        condition: service_healthy
 ```
 
-Para una producción real se recomienda almacenamiento persistente administrado o almacenamiento de objetos externo.
+La API solo inicia después de que MongoDB alcance estado `healthy`.
+
+---
+
+# Validación Docker realizada
+
+Estado:
+
+```bash
+docker compose ps
+```
+
+Resultado validado:
+
+```text
+shipnow-api     Up (...) healthy
+shipnow-mongo   Up (...) healthy
+```
+
+Health API:
+
+```bash
+curl http://localhost:8080/api/health
+```
+
+Respuesta validada:
+
+```json
+{
+  "status": "success",
+  "environment": "production",
+  "uptime": 1089.27,
+  "timestamp": "2026-12-01T23:17:17.604Z"
+}
+```
+
+Health interno de Docker:
+
+```bash
+docker inspect --format='{{json .State.Health}}' shipnow-api
+```
+
+Resultado:
+
+```text
+Status: healthy
+FailingStreak: 0
+```
+
+También se validó:
+
+```text
+/api/docs/          → disponible
+/api/mocks/users    → 404 en production
+/api/logger-test    → 404 en production
+```
+
+---
+
+# Comandos Docker
+
+Levantar:
+
+```bash
+docker compose up --build
+```
+
+Levantar en background:
+
+```bash
+docker compose up --build -d
+```
+
+Ver servicios:
+
+```bash
+docker compose ps
+```
+
+Ver logs:
+
+```bash
+docker compose logs
+```
+
+Detener:
+
+```bash
+docker compose down
+```
+
+Detener y eliminar volúmenes:
+
+```bash
+docker compose down -v
+```
+
+> `docker compose down -v` elimina también los datos persistidos en los volúmenes de MongoDB, logs y uploads.
+
+---
+
+# Persistencia
+
+Docker Compose utiliza volúmenes:
+
+```text
+shipnow_mongo_data
+shipnow_logs
+shipnow_uploads
+```
+
+Esto permite conservar:
+
+```text
+MongoDB
+logs
+uploads
+```
+
+aunque los contenedores sean recreados.
 
 ---
 
 # Seguridad de archivos
 
-`.gitignore` debe incluir:
+No deben versionarse:
 
-```gitignore
-node_modules
-
+```text
 .env
 .env.test
 .env.production
-
 logs/
 uploads/
 coverage/
-
-npm-debug.log
+node_modules/
 *.log
 ```
 
-Sí se versionan:
+Sí deben versionarse:
 
 ```text
 .env.example
@@ -1077,202 +1307,139 @@ Sí se versionan:
 .env.production.example
 ```
 
-No usar un patrón que ignore indiscriminadamente todos los `.env.*` sin excepciones.
+Nunca deben incluirse credenciales reales dentro del README.
 
 ---
 
-# Resultado actual de testing
+# Auditoría arquitectónica
+
+Se verificó que Routes y Controllers no acceden directamente a Mongoose:
 
 ```bash
-npm test
+grep -RIn "mongoose" src/routes src/controllers
 ```
 
-Resultado verificado después del Módulo 8:
+Resultado:
 
 ```text
-32 passing
-0 failing
+sin coincidencias
 ```
 
-Cobertura funcional actual:
+También:
+
+```bash
+grep -RIn "models/" src/routes src/controllers
+```
+
+Resultado:
 
 ```text
-Health
-Logger
-Mocks
-Orders
-Global Routes
-Swagger
-Uploads
-Users
+sin coincidencias
 ```
 
-Últimas incorporaciones:
+Y:
+
+```bash
+grep -RIn "repositories/" src/controllers
+```
+
+Resultado:
 
 ```text
-Health seguro                         → 200
-FILE_TOO_LARGE (>5 MB)               → 413
-FILE_FIELD_INVALID                    → 400
-Users paginados                       → 200
-Orders paginados                      → 200
-Ruta inexistente                      → 404 ROUTE_NOT_FOUND
+sin coincidencias
 ```
 
----
+Esto confirma el flujo:
 
-# Checklist Módulo 8
-
-## Performance
-
-- [x] Users paginado.
-- [x] Orders paginado.
-- [x] `page` validado.
-- [x] `limit` validado.
-- [x] `limit` máximo `100`.
-- [x] `skip()` y `limit()`.
-- [x] `countDocuments()`.
-- [x] `lean()`.
-- [x] Password excluido.
-- [x] Populate de Orders con campos necesarios.
-- [x] Mocks con `qty` máximo `100`.
-- [x] Deliveries mock controlado.
-- [x] Uploads máximo `5 MB`.
-- [x] MIME restringido.
-- [x] Errores de uploads centralizados.
-- [x] `uploads/` fuera del repositorio.
-
-## Producción
-
-- [x] `development`.
-- [x] `test`.
-- [x] `production`.
-- [x] `.env.example`.
-- [x] `.env.test.example`.
-- [x] `.env.production.example`.
-- [x] `NODE_ENV`.
-- [x] `PORT`.
-- [x] `MONGODB_URI`.
-- [x] `LOG_LEVEL`.
-- [x] Validación temprana.
-- [x] Fallo claro por `MONGODB_URI` faltante.
-- [x] Winston usa `LOG_LEVEL`.
-- [x] `/api/health`.
-- [x] Health sin secretos.
-- [x] Mocks deshabilitados en production.
-- [x] Logger Test deshabilitado en production.
-- [x] Swagger disponible en production.
-- [x] Swagger oculta Mocks/Logger en production.
-
-## Docker
-
-- [x] `Dockerfile`.
-- [x] `WORKDIR`.
-- [x] `npm ci --omit=dev`.
-- [x] Código copiado.
-- [x] Usuario `node`.
-- [x] Puerto `8080`.
-- [x] `npm start`.
-- [x] `.dockerignore`.
-- [x] `.env` excluido.
-- [x] `.env.test` excluido.
-- [x] `.env.production` excluido.
-- [x] `.git` excluido.
-- [x] logs excluidos.
-- [x] uploads excluidos.
-- [x] coverage excluido.
-- [x] Imagen construida.
-- [x] Contenedor ejecutado.
-- [x] Variables externas mediante `--env-file`.
-- [x] MongoDB funcionando desde Docker.
-- [x] Health probado.
-- [x] Users probado.
-- [x] Swagger probado.
-- [x] Mocks probado como `404`.
-- [x] Logger Test probado como `404`.
-- [x] Criterio de persistencia documentado.
-
-## Testing
-
-- [x] `health.test.js`.
-- [x] `status: "success"`.
-- [x] Health no expone secretos.
-- [x] `32 passing`.
-- [x] `0 failing`.
-
----
-
-# Comandos principales
-
-Development:
-
-```bash
-npm run dev
-```
-
-Tests:
-
-```bash
-npm test
-```
-
-Build Docker:
-
-```bash
-docker build -t shipnow-api .
-```
-
-Run Docker:
-
-```bash
-docker run --rm --name shipnow-api -p 8080:8080 --env-file .env.production shipnow-api
-```
-
-Ver contenedores:
-
-```bash
-docker ps
-```
-
-Detener:
-
-```bash
-docker stop shipnow-api
+```text
+Router
+→ Controller
+→ Service
+→ Repository
+→ Model
+→ MongoDB
 ```
 
 ---
 
-# URLs
+# URLs principales
+
+API:
 
 ```text
-API
 http://localhost:8080
+```
 
-Health
+Health:
+
+```text
 http://localhost:8080/api/health
+```
 
-Swagger
+Swagger:
+
+```text
 http://localhost:8080/api/docs/
+```
 
-Users
+Users:
+
+```text
 http://localhost:8080/api/users?page=1&limit=10
+```
 
-Orders
+Orders:
+
+```text
 http://localhost:8080/api/orders?page=1&limit=10
 ```
 
+Deliveries:
+
+```text
+http://localhost:8080/api/deliveries?page=1&limit=10
+```
+
+Tracking:
+
+```text
+http://localhost:8080/api/deliveries/:did/tracking
+```
+
 ---
 
-# Commits sugeridos
+# Estado final del proyecto
 
-```bash
-git commit -m "feat: complete module 1 layered architecture"
-git commit -m "feat: complete module 2 mocking and seed system"
-git commit -m "feat: complete module 3 centralized error handling"
-git commit -m "feat: complete module 4 logging and monitoring"
-git commit -m "feat: complete module 5 swagger api documentation"
-git commit -m "feat: complete module 6 functional testing"
-git commit -m "feat: complete module 7 file uploads and proofs"
-git commit -m "feat: complete module 8 performance production and docker"
+```text
+Arquitectura por capas                 ✅
+Users CRUD                             ✅
+Products CRUD                          ✅
+Stores CRUD                            ✅
+Orders CRUD                            ✅
+Deliveries CRUD                        ✅
+Delivery Tracking                      ✅
+Mocks                                  ✅
+Seed                                   ✅
+Errores centralizados                  ✅
+Winston                                ✅
+error.log                              ✅
+combined.log                           ✅
+Swagger / OpenAPI                      ✅
+Uploads Multer                         ✅
+Paginación                             ✅
+Health Check                           ✅
+Configuración por entornos             ✅
+Mocks deshabilitados en production     ✅
+Logger Test deshabilitado production   ✅
+Docker multi-stage                     ✅
+Docker Compose                         ✅
+MongoDB containerizado                 ✅
+MongoDB healthcheck                    ✅
+API healthcheck                        ✅
+Volúmenes persistentes                 ✅
+9 suites funcionales                   ✅
+44 passing                             ✅
+0 failing                              ✅
 ```
 
 ---
@@ -1291,6 +1458,6 @@ https://github.com/terry2315
 
 # Curso
 
-Proyecto desarrollado como parte de la formación Backend de Coderhouse.
+Proyecto desarrollado como parte de la formación Backend de **Coderhouse**.
 
-Incluye las pre-entregas de los módulos **1, 2, 3, 4, 5, 6, 7 y 8** de ShipNow API.
+ShipNow integra y consolida los contenidos trabajados en los módulos de arquitectura backend, mocking, manejo de errores, logging, documentación, testing, uploads, performance y despliegue con Docker.
